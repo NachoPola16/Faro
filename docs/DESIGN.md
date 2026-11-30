@@ -44,9 +44,18 @@ ntfy is a stream of messages, not a state: an alert counts as active for `FARO_N
 - Auth: Bearer token per client (`pc`, `tablet`, …), stored as SHA-256 hashes in a file, managed with `python -m aggregator.tokens_cli`. Revocation takes effect without restarting and closes that client's open streams. The service refuses to start without at least one token. No CORS, no API docs endpoint.
 
 ## Clients (planned)
-- A web dashboard served by the aggregator (installable PWA) for any browser or wall tablet.
-- A small desktop shell (tray icon + notifications) for Windows and Linux; precedence of local conditions: "no internet on this PC" > "aggregator unreachable" > aggregator state. It exposes a local read-only endpoint on `127.0.0.1` for status bars.
-- Status-bar integrations (YASB, Zebar, Waybar/polybar) that read that local endpoint.
+
+All clients are read-only and talk to the aggregator with their own Bearer token.
+
+- **Web panel** (`web/`): a dashboard served by the aggregator itself, installable as a PWA. One UI for any browser, phone or wall tablet, with nothing to install.
+- **Desktop shell** (`desktop/`, Rust with Tauri 2): tray icon coloured by state, desktop notifications only for critical alerts and outages, and a window that shows the web panel. Precedence of local conditions: "no internet on this PC" > "aggregator unreachable" > aggregator state. It exposes a read-only endpoint on `127.0.0.1` so other tools can read the combined state. On Linux the tray needs a StatusNotifierItem host (KDE, XFCE, Cinnamon and MATE have one; GNOME needs the AppIndicator extension).
+- **Status bar** (`bar/`): a bar written from scratch, as one more window of the same Tauri app (a webview positioned as an application bar), so it shares the UI code with the panel. Windows: the app-bar API through the `windows` crate. Linux: layer-shell on Wayland compositors that implement it (KDE, wlroots-based; GNOME does not) and struts on X11. Known risk: there is little prior art for a Windows app-bar in Rust, so it starts as a prototype.
+- **Integrations** (`integrations/`): until the bar exists, snippets for existing bars (YASB, Waybar, polybar) that read the local endpoint.
+
+Repository layout: `aggregator/`, `web/`, `desktop/`, `bar/`, `integrations/`, `assets/` (icons), `tools/`.
+
+### Licensing
+Faro is MIT. Third-party code is not copied unless its licence allows it: MIT/BSD/Apache code keeps its copyright notice and licence text (listed in `THIRD_PARTY_NOTICES.md`), and GPL code is never used. The bar and the panel are original code; ideas and behaviours of other projects are not code and need no notice.
 
 ## Constraints
 - No real addresses, hostnames, topics or keys in the repository or in test fixtures.
