@@ -1,0 +1,57 @@
+"""Configuration from environment variables with the prefix defined in branding.py (no secrets in the repo)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+from .branding import ENV_PREFIX
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix=ENV_PREFIX, extra="ignore")
+
+    # The aggregator's own server
+    host: str = "127.0.0.1"
+    port: int = 8300
+    tokens_file: Path = Path("tokens.json")
+
+    # PingPoint (read-only viewer account)
+    pingpoint_url: str = ""
+    pingpoint_user: str = ""
+    pingpoint_password: str = ""
+
+    # ntfy (read-only token)
+    ntfy_url: str = ""
+    ntfy_token: str = ""
+    ntfy_topics: Annotated[list[str], NoDecode] = []
+    ntfy_active_hours: int = 6
+    # A message whose title or tags match this resolves the previous alert (e.g. Kuma's "Up").
+    ntfy_resolved_pattern: str = r"(?i)(\bresolved\b|\bresuelto\b|\brecovered\b|\bis up\b|✅|white_check_mark)"
+
+    # Kuma: postponed in v1 (comes in through ntfy)
+    kuma_url: str | None = None
+
+    # Polling and freshness
+    poll_seconds: float = 20
+    fetch_timeout_seconds: float = 15.0  # total deadline per source and poll (httpx's is per read)
+    stale_after_failures: int = 3
+    max_streams_per_client: int = 4  # simultaneous SSE streams per token
+    unavailable_after_seconds: int = 300
+
+    @field_validator("pingpoint_url", "ntfy_url")
+    @classmethod
+    def _http_url(cls, value: str) -> str:
+        if value and not value.lower().startswith(("http://", "https://")):
+            raise ValueError("must start with http:// or https://")
+        return value
+
+    @field_validator("ntfy_topics", mode="before")
+    @classmethod
+    def _split_topics(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [t.strip() for t in value.split(",") if t.strip()]
+        return value

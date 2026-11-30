@@ -1,0 +1,11 @@
+{
+  "generated_utc": 1796040000,
+  "active_count": 2,
+  "active": [
+    {"id": 7, "device_id": "dev-2", "rule_id": "host_service_down", "target": "svc-x", "severity": "critical", "status": "firing", "first_triggered_utc": 1796039000, "fired_utc": 1796039060, "last_eval_utc": 1796039990, "resolved_utc": null, "message": "Service svc-x is down on host-b"},
+    {"id": 8, "device_id": "dev-1", "rule_id": "host_disk_high", "target": "/data", "severity": "warning", "status": "firing", "first_triggered_utc": 1796038000, "fired_utc": null, "last_eval_utc": 1796039990, "resolved_utc": null, "message": "Disk /data at 91 %"}
+  ],
+  "history": [],
+  "engine": {"status": "ok", "last_success_utc": 1796039990},
+  "maintenance": {"active_count": 0, "active": []}
+}

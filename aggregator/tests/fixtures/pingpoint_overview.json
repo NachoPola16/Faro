@@ -1,0 +1,11 @@
+{
+  "generated_utc": 1796040000,
+  "as_of_utc": 1796040000,
+  "active_alerts": 2,
+  "devices": [
+    {"id": "dev-1", "name": "host-a", "ip": "192.0.2.10", "device_type": "server", "reachable": true, "age_seconds": 12, "source_status": "ok"},
+    {"id": "dev-2", "name": "host-b", "ip": "192.0.2.11", "device_type": "server", "reachable": false, "age_seconds": 900, "source_status": "down"},
+    {"id": "dev-3", "name": "host-c", "ip": "192.0.2.12", "device_type": "router", "reachable": true, "age_seconds": 200, "source_status": "stale"},
+    {"id": "dev-4", "name": "host-d", "ip": "192.0.2.13", "device_type": "switch", "reachable": true, "age_seconds": 0, "source_status": "na"}
+  ]
+}
