@@ -57,6 +57,19 @@ Repository layout: `aggregator/`, `web/`, `desktop/`, `bar/`, `integrations/`, `
 ### Licensing
 Faro is MIT. Third-party code is not copied unless its licence allows it: MIT/BSD/Apache code keeps its copyright notice and licence text (listed in `THIRD_PARTY_NOTICES.md`), and GPL code is never used. The bar and the panel are original code; ideas and behaviours of other projects are not code and need no notice.
 
+## Roadmap
+
+Validate before building more. Order:
+
+1. Deploy the aggregator.
+2. Show it in an existing status bar with a small script that reads `/api/v1/state` (nothing new to build).
+3. Use it for a week or two and adjust what is shown and when it notifies.
+4. Minimal web panel.
+5. Desktop shell (tray and notifications).
+6. Own status bar, only if the earlier steps still leave a need for it.
+
+The web panel is deliberately minimal: overall colour, what is down, the latest alerts and links to the tools behind them. It is not a second NOC; the source tools keep their own dashboards.
+
 ## Constraints
 - No real addresses, hostnames, topics or keys in the repository or in test fixtures.
 - Nothing is deployed or published without the author's go-ahead.
