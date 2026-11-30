@@ -1,6 +1,19 @@
 # Faro
 
-Home-lab status at a glance. A **read-only aggregator** merges PingPoint NOC, [ntfy](https://ntfy.sh) (which can carry alerts from Wazuh, Uptime Kuma, TrueNAS, Proxmox…) and more into a single green / amber / red state with the list of what is down and the latest alerts. Clients (tray app, status-bar widgets, dashboards) show it without opening anything.
+<p align="center">
+  <a href="https://github.com/NachoPola16/Faro/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/NachoPola16/Faro/ci.yml?label=CI"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Linux, Windows, macOS" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-555555">
+</p>
+
+**One colour for your whole home lab: green, amber or red.**
+
+Faro is a **read-only aggregator** that merges [PingPoint NOC](https://github.com/pingpoint-noc/pingpoint-noc), [ntfy](https://ntfy.sh) (which can carry alerts from Wazuh, Uptime Kuma, TrueNAS, Proxmox…) and more into a single overall state, with the list of what is down and the latest alerts. Clients (tray app, status-bar widgets, dashboards) show it without opening anything.
+
+## Why
+
+Home labs end up with five dashboards and a pile of notifications. Faro answers one question, "is everything fine?", with a single API and a push stream, so a status bar or a wall display can show it at a glance. It only reads: it never restarts or changes anything.
 
 - Design: [docs/DESIGN.md](docs/DESIGN.md).
 - Status: the aggregator is implemented and tested. Clients (web panel, desktop shell, status bar) are designed in [docs/DESIGN.md](docs/DESIGN.md); the bar integration is already here: [integrations/](integrations/README.md).
