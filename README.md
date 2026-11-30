@@ -3,7 +3,7 @@
 Home-lab status at a glance. A **read-only aggregator** merges PingPoint NOC, [ntfy](https://ntfy.sh) (which can carry alerts from Wazuh, Uptime Kuma, TrueNAS, Proxmox…) and more into a single green / amber / red state with the list of what is down and the latest alerts. Clients (tray app, status-bar widgets, dashboards) show it without opening anything.
 
 - Design: [docs/DESIGN.md](docs/DESIGN.md).
-- Status: the aggregator is implemented and tested. Clients (web panel, desktop shell, status bar) are designed in [docs/DESIGN.md](docs/DESIGN.md) and not built yet.
+- Status: the aggregator is implemented and tested. Clients (web panel, desktop shell, status bar) are designed in [docs/DESIGN.md](docs/DESIGN.md); the bar integration is already here: [integrations/](integrations/README.md).
 
 ## Aggregator
 

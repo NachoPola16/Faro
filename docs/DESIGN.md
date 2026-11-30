@@ -43,32 +43,30 @@ ntfy is a stream of messages, not a state: an alert counts as active for `FARO_N
 - `GET /healthz`: open liveness check.
 - Auth: Bearer token per client (`pc`, `tablet`, …), stored as SHA-256 hashes in a file, managed with `python -m aggregator.tokens_cli`. Revocation takes effect without restarting and closes that client's open streams. The service refuses to start without at least one token. No CORS, no API docs endpoint.
 
-## Clients (planned)
+## Clients
 
-All clients are read-only and talk to the aggregator with their own Bearer token.
+All clients are read-only and talk to the aggregator with their own Bearer token. Faro is the home / server layer; PC telemetry (CPU, GPU, volume, workspaces, battery) stays in whatever bar the user already runs.
 
-- **Web panel** (`web/`): a dashboard served by the aggregator itself, installable as a PWA. One UI for any browser, phone or wall tablet, with nothing to install.
-- **Desktop shell** (`desktop/`, Rust with Tauri 2): tray icon coloured by state, desktop notifications only for critical alerts and outages, and a window that shows the web panel. Precedence of local conditions: "no internet on this PC" > "aggregator unreachable" > aggregator state. It exposes a read-only endpoint on `127.0.0.1` so other tools can read the combined state. On Linux the tray needs a StatusNotifierItem host (KDE, XFCE, Cinnamon and MATE have one; GNOME needs the AppIndicator extension).
-- **Status bar** (`bar/`): a bar written from scratch, as one more window of the same Tauri app (a webview positioned as an application bar), so it shares the UI code with the panel. Windows: the app-bar API through the `windows` crate. Linux: layer-shell on Wayland compositors that implement it (KDE, wlroots-based; GNOME does not) and struts on X11. Known risk: there is little prior art for a Windows app-bar in Rust, so it starts as a prototype.
-- **Integrations** (`integrations/`): until the bar exists, snippets for existing bars (YASB, Waybar, polybar) that read the local endpoint.
+- **Bar integration** (`integrations/`, implemented): `status_cli.py`, own code and standard library only, prints one line (label, tooltip, state class) for YASB, Waybar or polybar. A glance shows colour and a count; hovering lists what is down and the latest alerts.
+- **Web panel** (`web/`, planned): a deliberately minimal page served by the aggregator and installable as a PWA: overall colour, what is down, the latest alerts and links to the tools behind them. It is not a second NOC. It is meant to be opened as an app window pinned on a spare monitor, and the same page serves a wall tablet or a phone.
+- **Desktop shell** (`desktop/`, optional, Rust with Tauri 2): tray icon, desktop notifications only for critical alerts and outages, and the local "no internet on this PC" check. Built only if the panel plus ntfy turn out not to be enough. Precedence of local conditions: "no internet on this PC" > "aggregator unreachable" > aggregator state. On Linux the tray needs a StatusNotifierItem host (KDE, XFCE, Cinnamon and MATE have one; GNOME needs the AppIndicator extension).
+- **Own status bar** (not planned): only if the other steps leave a real need. It would be written from scratch.
 
-Repository layout: `aggregator/`, `web/`, `desktop/`, `bar/`, `integrations/`, `assets/` (icons), `tools/`.
+Repository layout: `aggregator/`, `integrations/`, `assets/` (icons), `tools/`; `web/` and `desktop/` when they exist.
 
 ### Licensing
-Faro is MIT. Third-party code is not copied unless its licence allows it: MIT/BSD/Apache code keeps its copyright notice and licence text (listed in `THIRD_PARTY_NOTICES.md`), and GPL code is never used. The bar and the panel are original code; ideas and behaviours of other projects are not code and need no notice.
+Faro is MIT. Third-party code is not copied unless its licence allows it: MIT/BSD/Apache code keeps its copyright notice and licence text (listed in `THIRD_PARTY_NOTICES.md`), and GPL code is never used. The integrations, the panel and any future bar are original code; ideas and behaviours of other projects are not code and need no notice.
 
 ## Roadmap
 
 Validate before building more. Order:
 
 1. Deploy the aggregator.
-2. Show it in an existing status bar with a small script that reads `/api/v1/state` (nothing new to build).
-3. Use it for a week or two and adjust what is shown and when it notifies.
-4. Minimal web panel.
-5. Desktop shell (tray and notifications).
-6. Own status bar, only if the earlier steps still leave a need for it.
-
-The web panel is deliberately minimal: overall colour, what is down, the latest alerts and links to the tools behind them. It is not a second NOC; the source tools keep their own dashboards.
+2. Bar integration (`integrations/`) in the bar the user already has.
+3. Minimal web panel, opened as an app window pinned on a spare monitor.
+4. Use it for a week or two and adjust what is shown and when it notifies.
+5. Desktop shell (tray and notifications), only if something is still missing.
+6. Own status bar: not planned.
 
 ## Constraints
 - No real addresses, hostnames, topics or keys in the repository or in test fixtures.
