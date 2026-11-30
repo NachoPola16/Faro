@@ -50,7 +50,7 @@ All clients are read-only and talk to the aggregator with their own Bearer token
 - **Bar integration** (`integrations/`, implemented): `status_cli.py`, own code and standard library only, prints one line (label, tooltip, state class) for YASB, Waybar or polybar. A glance shows colour and a count; hovering lists what is down and the latest alerts.
 - **Web panel** (`web/`, planned): a deliberately minimal page served by the aggregator and installable as a PWA: overall colour, what is down, the latest alerts and links to the tools behind them. It is not a second NOC. It is meant to be opened as an app window pinned on a spare monitor, and the same page serves a wall tablet or a phone.
 - **Desktop shell** (`desktop/`, optional, Rust with Tauri 2): tray icon, desktop notifications only for critical alerts and outages, and the local "no internet on this PC" check. Built only if the panel plus ntfy turn out not to be enough. Precedence of local conditions: "no internet on this PC" > "aggregator unreachable" > aggregator state. On Linux the tray needs a StatusNotifierItem host (KDE, XFCE, Cinnamon and MATE have one; GNOME needs the AppIndicator extension).
-- **Own status bar** (not planned): only if the other steps leave a real need. It would be written from scratch.
+- **Own status bar** (not planned): if a richer bar is ever needed, prefer proposing a generic widget to an existing MIT-licensed bar (for example YASB), or keep a fork under `bar/` with its licence and notice in `THIRD_PARTY_NOTICES.md`. Bars written in different languages and toolkits cannot share code, so only ideas are shared between them.
 
 Repository layout: `aggregator/`, `integrations/`, `assets/` (icons), `tools/`; `web/` and `desktop/` when they exist.
 
@@ -66,7 +66,7 @@ Validate before building more. Order:
 3. Minimal web panel, opened as an app window pinned on a spare monitor.
 4. Use it for a week or two and adjust what is shown and when it notifies.
 5. Desktop shell (tray and notifications), only if something is still missing.
-6. Own status bar: not planned.
+6. Own status bar: not planned; see the note under Clients if that changes.
 
 ## Constraints
 - No real addresses, hostnames, topics or keys in the repository or in test fixtures.
