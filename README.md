@@ -16,7 +16,34 @@ Faro is a **read-only aggregator** that merges [PingPoint NOC](https://github.co
 Home labs end up with five dashboards and a pile of notifications. Faro answers one question, "is everything fine?", with a single API and a push stream, so a status bar or a wall display can show it at a glance. It only reads: it never restarts or changes anything.
 
 - Design: [docs/DESIGN.md](docs/DESIGN.md).
-- Status: the aggregator is implemented and tested. Clients (web panel, desktop shell, status bar) are designed in [docs/DESIGN.md](docs/DESIGN.md); the bar integration is already here: [integrations/](integrations/README.md).
+- Status: the aggregator, the web panel and the status-bar integration ([integrations/](integrations/README.md)) are implemented and tested. A desktop tray client is designed but not built.
+
+<p align="center">
+  <img alt="The panel when something is down: a red band saying Problem, the list of what is down and the latest alerts" src="docs/img/panel-red.png" width="49%">
+  <img alt="The panel with a warning: an amber band saying Attention" src="docs/img/panel-amber.png" width="49%">
+</p>
+
+```mermaid
+flowchart LR
+    PP[PingPoint NOC] --> A
+    N[ntfy topics<br>Wazuh, Kuma, TrueNAS...] --> A
+    A["Aggregator<br>(read-only)"] -->|"/api/v1/state<br>/api/v1/events (SSE)"| P[Web panel / PWA]
+    A --> B[Status bar<br>YASB, Waybar, polybar]
+    A -.-> T[Tray client<br>planned]
+```
+
+## Try it in one minute
+
+No lab needed: demo mode serves invented data that cycles green, amber and red.
+
+```bash
+cd aggregator
+uv sync
+FARO_TOKENS_FILE=demo-tokens.json uv run python -m aggregator.tokens_cli add me   # prints a token once
+FARO_TOKENS_FILE=demo-tokens.json FARO_DEMO=1 uv run python -m aggregator
+```
+
+Open <http://127.0.0.1:8300/>, paste the token and watch the colour change every 10 s.
 
 ## Aggregator
 
@@ -36,9 +63,22 @@ API (Bearer token, LAN only):
 
 | Endpoint | Purpose |
 |---|---|
+| `GET /` | the web panel (static, no data in it; the token is asked in the browser) |
 | `GET /healthz` | liveness (503 if polling has stalled) |
 | `GET /api/v1/state` | overall colour, sources, what is down, recent alerts |
 | `GET /api/v1/events` | Server-Sent Events: `alert_new`, `alert_resolved`, `down_new`, `down_resolved`, `overall_changed` |
+| `GET /api/v1/links` | the tool links configured for the panel (`FARO_WEB_LINKS`) |
+
+## Docker
+
+```bash
+cd deploy
+cp env.example faro.env        # fill in the read-only accounts; never commit it
+docker compose -f compose.example.yml up -d --build
+docker compose -f compose.example.yml exec faro /app/.venv/bin/python -m aggregator.tokens_cli add pc
+```
+
+Without Docker, [deploy/faro.service](deploy/faro.service) is a hardened systemd unit. Keep it on the LAN or behind a VPN: it is not meant for the internet.
 
 ## License
 

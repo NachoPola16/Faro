@@ -1,0 +1,27 @@
+# Run without Docker: install the aggregator in /opt/faro (uv sync) and copy this to /etc/systemd/system/.
+# The environment file holds the secrets: chmod 600, owned by root. See env.example.
+[Unit]
+Description=Faro read-only status aggregator
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=faro
+Group=faro
+WorkingDirectory=/opt/faro/aggregator
+EnvironmentFile=/etc/faro/faro.env
+Environment=FARO_TOKENS_FILE=/var/lib/faro/tokens.json
+ExecStart=/opt/faro/aggregator/.venv/bin/python -m aggregator
+Restart=on-failure
+RestartSec=5
+StateDirectory=faro
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

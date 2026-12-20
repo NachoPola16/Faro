@@ -18,6 +18,7 @@ let stateAt = 0; // when we last got a state, in ms
 let lastEventId = null;
 let streamAbort = null;
 let backoff = 1000;
+let offline = false; // the last refresh failed
 
 function setView(color, note) {
   const [word, defaultNote] = WORDS[color];
@@ -59,9 +60,9 @@ function render() {
   const age = Date.now() - stateAt;
   let color = state.overall;
   let note = null;
-  if (age > STALE_AFTER_MS) {
+  if (offline || age > STALE_AFTER_MS) {
     color = "gray";
-    note = "Last update " + Math.round(age / 1000) + " s ago.";
+    note = (offline ? "Cannot reach the aggregator. " : "") + "Last update " + Math.round(age / 1000) + " s ago.";
   } else if (color === "red" || color === "amber") {
     const parts = [];
     if (state.down.length) parts.push(state.down.length + " down");
@@ -117,11 +118,13 @@ async function refresh() {
     if (!r.ok) throw new Error("HTTP " + r.status);
     state = await r.json();
     stateAt = Date.now();
+    offline = false;
     render();
+    offline = false;
   } catch {
+    offline = true; // never keep showing the last colour once the aggregator cannot be reached
     if (state) render();
-    else setView("gray");
-    if (!state || Date.now() - stateAt > STALE_AFTER_MS) setView("gray", "Cannot reach the aggregator.");
+    else setView("gray", "Cannot reach the aggregator.");
   }
 }
 
@@ -165,6 +168,7 @@ async function listen() {
     if (e.name === "AbortError") return;
   }
   if (!token) return;
+  refresh(); // the stream dropped: find out right away whether the aggregator is still there
   setTimeout(listen, backoff);
   backoff = Math.min(backoff * 2, 30000);
 }

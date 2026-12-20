@@ -17,7 +17,7 @@ from pathlib import Path
 
 BRANDING = Path("aggregator") / "src" / "aggregator" / "branding.py"
 SKIP_DIRS = {".git", ".venv", "__pycache__", ".pytest_cache", ".superpowers", "node_modules"}
-TEXT_SUFFIXES = {".py", ".md", ".toml", ".yml", ".yaml", ".json", ".txt", ".lock", ".cfg", ".ini", ""}
+TEXT_SUFFIXES = {".py", ".md", ".toml", ".yml", ".yaml", ".json", ".txt", ".lock", ".cfg", ".ini", ".service", ".example", ""}
 
 
 def current_name(root: Path) -> str:

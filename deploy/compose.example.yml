@@ -1,0 +1,21 @@
+# Put a filled-in copy of env.example next to this file as faro.env (never commit it).
+#   docker compose -f compose.example.yml up -d --build
+# Then create a client token (shown once):
+#   docker compose -f compose.example.yml exec faro /app/.venv/bin/python -m aggregator.tokens_cli add pc
+services:
+  faro:
+    build: ../aggregator
+    container_name: faro
+    restart: unless-stopped
+    env_file: faro.env
+    ports:
+      - "8300:8300"   # LAN only: put it behind your reverse proxy or firewall, never on the internet
+    volumes:
+      - faro-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  faro-data:
