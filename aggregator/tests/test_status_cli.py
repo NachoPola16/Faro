@@ -57,9 +57,15 @@ def test_tooltip_mentions_sources_that_are_not_current():
     assert "pingpoint" in tip and "unavailable" in tip
 
 
+def test_yasb_format_carries_a_colour_per_state():
+    colours = {status_cli.render(state(overall=o), "yasb")["color"] for o in ("green", "amber", "red")}
+    assert len(colours) == 3 and all(c.startswith("#") and len(c) == 7 for c in colours)
+    assert status_cli.render_error("x", "yasb")["color"].startswith("#")
+
+
 def test_yasb_format_has_label_tooltip_and_overall():
     out = status_cli.render(state(), "yasb")
-    assert set(out) == {"label", "tooltip", "overall"} and out["overall"] == "green"
+    assert set(out) == {"label", "tooltip", "overall", "color"} and out["overall"] == "green"
 
 
 def test_error_render_says_unknown_and_unreachable():

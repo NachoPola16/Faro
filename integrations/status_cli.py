@@ -2,7 +2,7 @@
 
     python status_cli.py --url http://host:8300 --token-file ~/.config/status/token --format waybar
 
-Formats: `waybar` ({"text","tooltip","class"}), `yasb` ({"label","tooltip","overall"}) and `text` (label only).
+Formats: `waybar` ({"text","tooltip","class"}), `yasb` ({"label","tooltip","overall","color"}) and `text` (label only).
 Settings can also come from the environment: STATUS_URL, STATUS_TOKEN, STATUS_TOKEN_FILE.
 It always exits 0 and prints something, so the bar keeps showing "?" instead of breaking when the aggregator is down.
 """
@@ -18,6 +18,8 @@ from pathlib import Path
 
 LABEL = "NOC"
 SYMBOLS = {"green": "✓", "amber": "⚠", "red": "✕"}
+# Hex colours for bars that cannot switch a CSS class per state (YASB: use them in an inline span style).
+COLORS = {"green": "#4ade80", "amber": "#fbbf24", "red": "#f87171", "unknown": "#9ca3af"}
 MAX_BYTES = 2_000_000
 MAX_ALERTS_IN_TOOLTIP = 5
 
@@ -69,7 +71,7 @@ def render(state: dict, fmt: str) -> dict | str:
     if fmt == "text":
         return label
     if fmt == "yasb":
-        return {"label": label, "tooltip": tooltip, "overall": overall}
+        return {"label": label, "tooltip": tooltip, "overall": overall, "color": COLORS.get(overall, COLORS["unknown"])}
     return {"text": label, "tooltip": tooltip, "class": overall}
 
 
@@ -79,7 +81,7 @@ def render_error(reason: str, fmt: str) -> dict | str:
     if fmt == "text":
         return label
     if fmt == "yasb":
-        return {"label": label, "tooltip": tooltip, "overall": "unknown"}
+        return {"label": label, "tooltip": tooltip, "overall": "unknown", "color": COLORS["unknown"]}
     return {"text": label, "tooltip": tooltip, "class": "unknown"}
 
 

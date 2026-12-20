@@ -15,7 +15,7 @@ widgets:
   home_status:
     type: yasb.custom.CustomWidget
     options:
-      label: "{data[label]}"
+      label: "<span style='color:{data[color]}'>{data[label]}</span>"
       tooltip: true
       tooltip_label: "{data[tooltip]}"
       class_name: home-status-widget
