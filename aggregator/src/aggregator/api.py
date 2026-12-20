@@ -6,9 +6,10 @@ import asyncio
 import contextlib
 import json
 from collections.abc import AsyncIterator, Callable
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from .auth import TokenStore
 from .branding import APP_NAME
@@ -64,6 +65,39 @@ async def sse_stream(
         await agen.aclose()
 
 
+WEB_DIR = Path(__file__).parent / "web"
+# Public route -> (file, content type). A fixed whitelist: no user-controlled path ever touches the disk.
+WEB_FILES = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
+    "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
+    "/static/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/static/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/static/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
+    "/static/icon-192.png": ("icon-192.png", "image/png"),
+    "/static/icon-512.png": ("icon-512.png", "image/png"),
+    "/static/icon.svg": ("icon.svg", "image/svg+xml"),
+}
+WEB_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-cache",
+}
+
+
+def load_web_files() -> dict[str, tuple[bytes, str]]:
+    """Read the panel files once; the name placeholder is filled in from branding."""
+    files: dict[str, tuple[bytes, str]] = {}
+    for route, (name, ctype) in WEB_FILES.items():
+        data = (WEB_DIR / name).read_bytes()
+        if ctype.startswith(("text/html", "application/manifest")):
+            data = data.replace(b"{{APP_NAME}}", APP_NAME.encode())
+        files[route] = (data, ctype)
+    return files
+
+
 def create_app(
     store: StateStore,
     tokens: TokenStore,
@@ -73,8 +107,11 @@ def create_app(
     sse_max_events: int | None = None,
     max_streams_per_client: int = 4,
     run_poller: bool = False,
+    web_enabled: bool = True,
+    web_links: list[tuple[str, str]] | None = None,
 ) -> FastAPI:
     limiter = StreamLimiter(max_streams_per_client)
+    links = [{"name": n, "url": u} for n, u in (web_links or [])]
 
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -105,6 +142,23 @@ def create_app(
     @app.get("/api/v1/state")
     async def state(_: str = Depends(require_client)) -> JSONResponse:
         return JSONResponse(store.current().model_dump(mode="json"), headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/v1/links")
+    async def get_links(_: str = Depends(require_client)) -> JSONResponse:
+        return JSONResponse({"links": links}, headers={"Cache-Control": "no-store"})
+
+    if web_enabled:
+        web = load_web_files()
+
+        def make_handler(route: str):
+            async def serve() -> Response:
+                data, ctype = web[route]
+                return Response(data, media_type=ctype, headers=WEB_HEADERS)
+
+            return serve
+
+        for route in web:
+            app.add_api_route(route, make_handler(route), methods=["GET"], include_in_schema=False)
 
     @app.get("/api/v1/events")
     async def events(

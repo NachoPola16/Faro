@@ -11,9 +11,12 @@ EXPECTED_SOURCES: dict[str, bool] = {"pingpoint": True, "ntfy": False}
 RECENT_LIMIT = 10
 
 
-def compute_state(snapshots: dict[str, SourceSnapshot], now: datetime) -> State:
+def compute_state(
+    snapshots: dict[str, SourceSnapshot], now: datetime, expected: dict[str, bool] | None = None
+) -> State:
+    """`expected` maps each configured source to "is key"; by default the standard pair."""
     statuses: dict[str, SourceStatus] = {}
-    for name, key in EXPECTED_SOURCES.items():
+    for name, key in (EXPECTED_SOURCES if expected is None else expected).items():
         if name not in snapshots:
             statuses[name] = SourceStatus(name=name, key=key, freshness="unavailable")
     for name, snap in snapshots.items():

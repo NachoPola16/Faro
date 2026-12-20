@@ -40,6 +40,7 @@ class StateStore:
         clock: Callable[[], datetime] = _utcnow,
     ) -> None:
         self._sources = sources
+        self._expected = {s.name: s.key for s in sources}
         self._settings = settings
         self._bus = bus
         self._clock = clock
@@ -48,7 +49,7 @@ class StateStore:
         self._last_ok: dict[str, datetime] = {}
         self._started = clock()
         self._last_poll: datetime | None = None
-        self._state = compute_state({}, clock())  # before the first poll: never green
+        self._state = compute_state({}, clock(), self._expected)  # before the first poll: never green
         self._polled = False
 
     def stalled(self) -> bool:
@@ -76,7 +77,7 @@ class StateStore:
                 raise result
             else:
                 self._on_success(source, result, now)
-        new = compute_state(self._snaps, now)
+        new = compute_state(self._snaps, now, self._expected)
         for kind, data in diff_states(self._state if self._polled else None, new):
             self._bus.publish(kind, data)
         self._state, self._polled = new, True

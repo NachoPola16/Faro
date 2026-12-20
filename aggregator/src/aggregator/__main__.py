@@ -11,8 +11,7 @@ from .auth import TokenStore
 from .config import Settings
 from .events import EventBus
 from .poller import StateStore
-from .sources.ntfy import NtfySource
-from .sources.pingpoint import PingPointSource
+from .sources.demo import build_sources
 
 
 def main() -> None:
@@ -21,8 +20,16 @@ def main() -> None:
     tokens = TokenStore(settings.tokens_file)
     tokens.load()  # without tokens it does not start open: raises RuntimeError with the reason
     bus = EventBus(start_id=EventBus.boot_start_id())
-    store = StateStore([PingPointSource(settings), NtfySource(settings)], settings, bus)
-    app = create_app(store, tokens, bus, max_streams_per_client=settings.max_streams_per_client, run_poller=True)
+    store = StateStore(build_sources(settings), settings, bus)
+    app = create_app(
+        store,
+        tokens,
+        bus,
+        max_streams_per_client=settings.max_streams_per_client,
+        run_poller=True,
+        web_enabled=settings.web_enabled,
+        web_links=settings.web_links,
+    )
     uvicorn.run(app, host=settings.host, port=settings.port)
 
 

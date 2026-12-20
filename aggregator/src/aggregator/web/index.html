@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#14171c">
+<title>{{APP_NAME}}</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link id="favicon" rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-state="gray">
+<main>
+  <section id="hero" class="hero" aria-live="polite" aria-atomic="true">
+    <p class="hero-word" id="hero-word">Connecting</p>
+    <p class="hero-note" id="hero-note"></p>
+  </section>
+
+  <form id="token-form" class="token" hidden>
+    <label for="token-input">Access token (read-only)</label>
+    <div class="token-row">
+      <input id="token-input" type="password" autocomplete="off" spellcheck="false" required>
+      <button type="submit">Connect</button>
+    </div>
+    <p id="token-error" class="token-error" role="alert"></p>
+  </form>
+
+  <div class="columns" id="columns">
+    <section aria-labelledby="down-title">
+      <h2 id="down-title">Down now <span class="count" id="down-count"></span></h2>
+      <ul id="down-list" class="list"></ul>
+      <p id="down-empty" class="empty">Nothing is down.</p>
+    </section>
+    <section aria-labelledby="alerts-title">
+      <h2 id="alerts-title">Latest alerts <span class="count" id="alerts-count"></span></h2>
+      <ul id="alerts-list" class="list"></ul>
+      <p id="alerts-empty" class="empty">No alerts.</p>
+    </section>
+  </div>
+
+  <footer>
+    <ul id="sources" class="sources" aria-label="Sources"></ul>
+    <nav id="links" class="links" aria-label="Tools"></nav>
+    <button id="forget" class="quiet" type="button" hidden>Forget token</button>
+  </footer>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

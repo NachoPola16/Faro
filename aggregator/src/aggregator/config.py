@@ -42,6 +42,30 @@ class Settings(BaseSettings):
     max_streams_per_client: int = 4  # simultaneous SSE streams per token
     unavailable_after_seconds: int = 300
 
+    # Demo mode: a synthetic source cycling green/amber/red replaces the real ones (for trying it out).
+    demo: bool = False
+    demo_phase_seconds: float = 10
+
+    # Web panel: served by the aggregator itself; links are "Name=https://url" pairs shown in the panel.
+    web_enabled: bool = True
+    web_links: Annotated[list[tuple[str, str]], NoDecode] = []
+
+    @field_validator("web_links", mode="before")
+    @classmethod
+    def _parse_links(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        links: list[tuple[str, str]] = []
+        for part in value.split(","):
+            if not part.strip():
+                continue
+            name, sep, url = part.partition("=")
+            name, url = name.strip(), url.strip()
+            if not sep or not name or not url.lower().startswith(("http://", "https://")):
+                raise ValueError("links must look like Name=https://host (http or https only)")
+            links.append((name, url))
+        return links
+
     @field_validator("pingpoint_url", "ntfy_url")
     @classmethod
     def _http_url(cls, value: str) -> str:
