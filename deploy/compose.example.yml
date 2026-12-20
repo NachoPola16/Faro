@@ -9,7 +9,9 @@ services:
     restart: unless-stopped
     env_file: faro.env
     ports:
-      - "8300:8300"   # LAN only: put it behind your reverse proxy or firewall, never on the internet
+      # Bind to one LAN address (or 127.0.0.1 behind a TLS reverse proxy): the token travels in
+      # an Authorization header, so use HTTPS on any network you do not fully trust. Never the internet.
+      - "127.0.0.1:8300:8300"
     volumes:
       - faro-data:/data
     read_only: true

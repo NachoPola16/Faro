@@ -4,6 +4,7 @@ Every name here is invented. It is switched on with `<PREFIX>DEMO=1` and replace
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
@@ -11,6 +12,8 @@ import httpx
 
 from ..config import Settings
 from ..models import Alert, DownItem, SourceSnapshot, SourceStatus
+
+log = logging.getLogger("aggregator.demo")
 
 PHASES = ("green", "amber", "red")
 
@@ -58,6 +61,12 @@ class DemoSource:
 def build_sources(settings: Settings) -> list:
     """The real sources, or only the demo one when demo mode is on."""
     if settings.demo:
+        if settings.pingpoint_url or settings.ntfy_url:
+            raise RuntimeError(
+                "demo mode is on but real sources are configured: remove the demo setting "
+                "(it would show invented data instead of the real state)"
+            )
+        log.warning("DEMO MODE: the state shown is invented and says nothing about the real systems")
         return [DemoSource(settings.demo_phase_seconds)]
     from .ntfy import NtfySource
     from .pingpoint import PingPointSource

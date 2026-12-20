@@ -31,9 +31,9 @@ jobs:
       - name: Build the image and run it in demo mode
         run: |
           docker build -t faro-ci aggregator
-          mkdir data && chmod 777 data
+          mkdir data && sudo chown 10001 data
           docker run --rm -v "$PWD/data:/data" faro-ci /app/.venv/bin/python -m aggregator.tokens_cli add ci >/dev/null
-          docker run -d --name faro-ci -e FARO_DEMO=1 -v "$PWD/data:/data" -p 8300:8300 faro-ci
+          docker run -d --name faro-ci -e FARO_DEMO=1 -v "$PWD/data:/data" -p 127.0.0.1:8300:8300 faro-ci
           sleep 8
           curl -fsS http://127.0.0.1:8300/healthz
           curl -fsS http://127.0.0.1:8300/ | grep -q manifest

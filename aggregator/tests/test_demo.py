@@ -36,6 +36,18 @@ async def test_demo_green_phase_is_clean():
     assert not state.down and not state.alerts.recent and state.sources["demo"].freshness == "current"
 
 
+def test_demo_refuses_to_run_next_to_real_sources(monkeypatch):
+    """A leftover DEMO=1 in a production env file must not replace the real state with invented data."""
+    import pytest
+
+    from aggregator.branding import ENV_PREFIX
+
+    monkeypatch.setenv(f"{ENV_PREFIX}DEMO", "1")
+    monkeypatch.setenv(f"{ENV_PREFIX}PINGPOINT_URL", "http://pingpoint.example")
+    with pytest.raises(RuntimeError, match="demo"):
+        build_sources(Settings())
+
+
 def test_demo_is_off_by_default_and_replaces_real_sources_when_on(monkeypatch):
     from aggregator.branding import ENV_PREFIX
 

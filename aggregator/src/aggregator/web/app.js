@@ -73,6 +73,7 @@ function render() {
     if (bad.length) parts.push(bad.map((s) => s.name + " " + s.freshness).join(", "));
     if (parts.length) note = parts.join(" · ");
   }
+  if (state.sources.demo) note = "DEMO DATA, not your systems. " + (note || "");
   setView(color, note);
 
   const down = $("down-list");

@@ -78,6 +78,8 @@ docker compose -f compose.example.yml up -d --build
 docker compose -f compose.example.yml exec faro /app/.venv/bin/python -m aggregator.tokens_cli add pc
 ```
 
+The client token travels in an `Authorization` header and the panel keeps it in the browser, so serve it over HTTPS (a reverse proxy) on any network you do not fully trust. Demo mode refuses to start next to real sources, so a stray `FARO_DEMO=1` cannot hide a real outage.
+
 Without Docker, [deploy/faro.service](deploy/faro.service) is a hardened systemd unit. Keep it on the LAN or behind a VPN: it is not meant for the internet.
 
 ## License
