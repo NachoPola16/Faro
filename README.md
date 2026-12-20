@@ -80,7 +80,7 @@ docker compose -f compose.example.yml exec faro /app/.venv/bin/python -m aggrega
 
 The client token travels in an `Authorization` header and the panel keeps it in the browser, so serve it over HTTPS (a reverse proxy) on any network you do not fully trust. Demo mode refuses to start next to real sources, so a stray `FARO_DEMO=1` cannot hide a real outage.
 
-Without Docker, [deploy/faro.service](deploy/faro.service) is a hardened systemd unit. Keep it on the LAN or behind a VPN: it is not meant for the internet.
+Without Docker, `sh deploy/install-systemd.sh` (as root, from a checkout; needs Python 3.13) sets up a virtualenv and the hardened unit [deploy/faro.service](deploy/faro.service). Keep it on the LAN or behind a VPN: it is not meant for the internet.
 
 ## License
 
