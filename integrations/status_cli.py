@@ -14,6 +14,7 @@ import json
 import os
 import sys
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 
 LABEL = "Home"  # neutral on purpose: the state covers NOC, SOC and more. Override with --label or STATUS_LABEL.
@@ -61,7 +62,14 @@ def _tooltip(state: dict) -> str:
     for name, source in state.get("sources", {}).items():
         if source.get("freshness") != "current":
             lines.append(f"Source {name}: {source.get('freshness')}")
-    return "\n".join(lines) if lines else "All good"
+    text = "\n".join(lines) if lines else "All good"
+    since = state.get("overall_since")
+    if isinstance(since, str):
+        try:
+            text += "\nSince " + datetime.fromisoformat(since).astimezone().strftime("%H:%M")
+        except ValueError:
+            pass  # an unreadable timestamp is simply left out
+    return text
 
 
 def render(state: dict, fmt: str, label: str = LABEL) -> dict | str:

@@ -27,14 +27,24 @@ html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--in
 body { font: 400 1.1rem/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
 main { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; }
 
-.hero {
+.band {
   background: var(--state);
   color: var(--on-state);
   padding: clamp(1rem, 6vh, 4.5rem) var(--pad);
-  transition: background-color 0.5s var(--ease);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 1rem 2rem;
+  transition: background-color 0.5s var(--ease), filter 2s var(--ease);
 }
+.clock { text-align: right; line-height: 1.1; font-variant-numeric: tabular-nums; opacity: 0.82; }
+.clock time { display: block; font-size: clamp(2.5rem, min(7vw, 12vh), 7rem); font-weight: 600; letter-spacing: -0.02em; }
+.clock span { display: block; margin-top: 0.2em; font-size: clamp(0.9rem, min(1.6vw, 2.6vh), 1.5rem); font-weight: 500; }
+/* A wall panel stays on all day: dim the colour band at night and nudge the content a few pixels now and then (burn-in). */
+body.night .band { filter: brightness(0.7) saturate(0.9); }
+.band > *, .columns, footer { translate: var(--sx, 0) var(--sy, 0); transition: translate 3s var(--ease); }
 .hero-word { margin: 0; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; font-size: clamp(2.75rem, min(15vw, 24vh), 11rem); }
-.hero-note { margin: clamp(0.25rem, 1vh, 0.9rem) 0 0; font-size: clamp(1rem, min(2.4vw, 4vh), 2rem); font-weight: 500; min-height: 1.45em; }
+.hero-note { margin: clamp(0.4rem, 2vh, 1.4rem) 0 0; font-size: clamp(1rem, min(2.4vw, 4vh), 2rem); font-weight: 500; min-height: 1.45em; }
 
 .token { width: min(34rem, 100%); margin: 2rem auto; padding: 0 var(--pad); display: grid; gap: 0.6rem; }
 .token-row { display: flex; gap: 0.6rem; }
@@ -69,11 +79,12 @@ footer { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; pa
 .sources .stale .dot { background: var(--amber); }
 .sources .unavailable .dot { background: var(--red); border-radius: 0; transform: rotate(45deg); }
 .updated { font-variant-numeric: tabular-nums; }
-.hero { cursor: default; user-select: none; }
+.band { cursor: default; user-select: none; }
 .list li { grid-template-columns: auto 1fr auto; }
 .list .tag[hidden] + .name { grid-column: 1 / span 2; }
 .links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin-left: auto; }
 .links a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 
-@media (prefers-reduced-motion: reduce) { .hero { transition: none; } }
-@media (max-width: 40rem) { .list li { grid-template-columns: auto 1fr; } .list .when { grid-column: 1 / -1; } }
+.noscript { margin: 0; padding: var(--pad); }
+@media (prefers-reduced-motion: reduce) { .band, .band > *, .columns, footer { transition: none; } }
+@media (max-width: 40rem) { .clock { display: none; } .band { grid-template-columns: 1fr; } .list li { grid-template-columns: auto 1fr; } .list .when { grid-column: 1 / -1; } }

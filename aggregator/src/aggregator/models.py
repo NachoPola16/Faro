@@ -55,6 +55,7 @@ class State(BaseModel):
     schema_version: int = SCHEMA_VERSION
     generated_at: datetime
     overall: Overall
+    overall_since: datetime | None = None  # when `overall` last changed (additive field, same schema version)
     sources: dict[str, SourceStatus] = Field(default_factory=dict)
     down: list[DownItem] = Field(default_factory=list)
     alerts: AlertsView = Field(default_factory=AlertsView)

@@ -20,15 +20,32 @@ let streamAbort = null;
 let backoff = 1000;
 let offline = false; // the last refresh failed
 
-function setView(color, note) {
+const HEX = { green: "#4ade80", amber: "#fbbf24", red: "#f87171", gray: "#9ca3af" }; // favicon and browser bar colour
+let view = {};
+
+// Touch the DOM only when something changed: the hero is aria-live, so rewriting the same text would be read out again.
+function setView(color, note, count) {
   const [word, defaultNote] = WORDS[color];
-  document.body.dataset.state = color;
-  $("hero-word").textContent = word;
-  $("hero-note").textContent = note || defaultNote;
-  document.title = word + " · " + document.documentElement.dataset.name;
-  const css = getComputedStyle(document.body).getPropertyValue("--state").trim();
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="${css}"/></svg>`;
-  $("favicon").href = "data:image/svg+xml," + encodeURIComponent(svg);
+  const text = note || defaultNote;
+  if (view.color !== color) {
+    document.body.dataset.state = color;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="${HEX[color]}"/></svg>`;
+    $("favicon").href = "data:image/svg+xml," + encodeURIComponent(svg);
+    $("theme").content = HEX[color];
+  }
+  if (view.word !== word) $("hero-word").textContent = word;
+  if (view.text !== text) $("hero-note").textContent = text;
+  const title = (count ? "(" + count + ") " : "") + word + " · " + document.documentElement.dataset.name;
+  if (document.title !== title) document.title = title;
+  view = { color, word, text };
+}
+
+function lasted(iso) {
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  if (s < 60) return "under a minute";
+  if (s < 3600) return Math.floor(s / 60) + " min";
+  if (s < 86400) return Math.floor(s / 3600) + " h " + Math.floor((s % 3600) / 60) + " min";
+  return Math.floor(s / 86400) + " d " + Math.floor((s % 86400) / 3600) + " h";
 }
 
 function ago(iso) {
@@ -61,6 +78,7 @@ function render() {
   const age = Date.now() - stateAt;
   let color = state.overall;
   let note = null;
+  let count = 0;
   if (offline || age > STALE_AFTER_MS) {
     color = "gray";
     note = (offline ? "Cannot reach the aggregator. " : "") + "Last update " + Math.round(age / 1000) + " s ago.";
@@ -72,10 +90,16 @@ function render() {
     if (c.warning) parts.push(c.warning + " warning");
     const bad = Object.values(state.sources).filter((s) => s.freshness !== "current");
     if (bad.length) parts.push(bad.map((s) => s.name + " " + s.freshness).join(", "));
+    count = state.down.length + (c.critical || 0) + (color === "amber" ? c.warning || 0 : 0);
     if (parts.length) note = parts.join(" · ");
   }
+  if (color === "green" && state.overall_since) note = WORDS.green[1].replace(/\.$/, "") + " · for " + lasted(state.overall_since);
+  else if ((color === "red" || color === "amber") && state.overall_since) {
+    const when = new Date(state.overall_since).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    note = (note || WORDS[color][1]) + " · since " + when;
+  }
   if (state.sources.demo) note = "DEMO DATA, not your systems. " + (note || "");
-  setView(color, note);
+  setView(color, note, count);
 
   const down = $("down-list");
   down.replaceChildren(
@@ -102,7 +126,8 @@ function render() {
       const dot = document.createElement("span");
       dot.className = "dot";
       const text = document.createElement("span");
-      text.textContent = s.name + (s.freshness === "current" ? "" : " (" + s.freshness + ")");
+      const age = s.updated_at ? " · " + ago(s.updated_at) : "";
+      text.textContent = s.name + (s.freshness === "current" ? age : " (" + s.freshness + ")" + age);
       li.append(dot, text);
       return li;
     }),
@@ -114,7 +139,7 @@ function showTokenForm(error) {
   $("columns").hidden = true;
   $("forget").hidden = true;
   $("token-error").textContent = error || "";
-  setView("gray", "Enter a read-only token to connect.");
+  setView("gray", "Enter a read-only token to connect.", 0);
   $("token-input").focus();
 }
 
@@ -132,11 +157,10 @@ async function refresh() {
     stateAt = Date.now();
     offline = false;
     render();
-    offline = false;
   } catch {
     offline = true; // never keep showing the last colour once the aggregator cannot be reached
     if (state) render();
-    else setView("gray", "Cannot reach the aggregator.");
+    else setView("gray", "Cannot reach the aggregator.", 0);
   }
 }
 
@@ -226,11 +250,53 @@ $("token-form").addEventListener("submit", async (e) => {
   start();
 });
 $("forget").addEventListener("click", () => forget(""));
-// Wall display: double-click the colour band to go full screen and back.
-$("hero").addEventListener("dblclick", () => {
+// Wall display: double-click the colour band, press "f" or use the footer button to go full screen and back.
+// Full screen also keeps the screen awake (Wake Lock), so a wall tablet does not go dark.
+let wake = null;
+async function keepAwake() {
+  if (!("wakeLock" in navigator) || wake || document.visibilityState !== "visible") return;
+  try {
+    wake = await navigator.wakeLock.request("screen");
+    wake.addEventListener("release", () => (wake = null));
+  } catch {
+    wake = null; // refused (battery saver, no permission): the panel works the same
+  }
+}
+function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen().catch(() => {});
+}
+document.addEventListener("fullscreenchange", () => {
+  const on = !!document.fullscreenElement;
+  $("fullscreen").setAttribute("aria-pressed", String(on));
+  $("fullscreen").textContent = on ? "Exit full screen" : "Full screen";
+  if (on) keepAwake();
+  else if (wake) wake.release().catch(() => {});
 });
+document.addEventListener("visibilitychange", () => document.fullscreenElement && keepAwake());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "f" && !e.ctrlKey && !e.metaKey && !e.altKey && !["INPUT", "TEXTAREA"].includes(e.target.tagName)) toggleFullscreen();
+});
+$("band").addEventListener("dblclick", toggleFullscreen);
+$("fullscreen").addEventListener("click", toggleFullscreen);
+
+// Ambient touches for a panel left on all day.
+function tickClock() {
+  const now = new Date();
+  const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if ($("time").textContent !== time) $("time").textContent = time;
+  const date = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+  if ($("date").textContent !== date) $("date").textContent = date;
+  document.body.classList.toggle("night", now.getHours() >= 23 || now.getHours() < 7);
+}
+function nudge() {
+  const px = () => Math.round((Math.random() * 2 - 1) * 5) + "px";
+  document.documentElement.style.setProperty("--sx", px());
+  document.documentElement.style.setProperty("--sy", px());
+}
+tickClock();
+setInterval(tickClock, 5000);
+setInterval(nudge, 5 * 60 * 1000);
 
 document.documentElement.dataset.name = document.title;
 setInterval(refresh, REFRESH_MS);

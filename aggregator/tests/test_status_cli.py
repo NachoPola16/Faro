@@ -129,3 +129,18 @@ def test_main_reports_unknown_when_the_fetch_fails(monkeypatch):
         code = status_cli.main(["--url", "http://x.test", "--format", "waybar"])
     assert code == 0  # the bar must keep showing something
     assert json.loads(buf.getvalue())["class"] == "unknown"
+
+
+def test_tooltip_says_since_when_the_state_has_been_like_this():
+    s = state("red", down=["host-a"])
+    s["overall_since"] = "2026-12-20T12:05:00+00:00"
+    expected = "Since " + __import__("datetime").datetime.fromisoformat(s["overall_since"]).astimezone().strftime("%H:%M")
+    assert status_cli.render(s, "waybar")["tooltip"].splitlines()[-1] == expected
+
+
+def test_tooltip_ignores_a_missing_or_malformed_since():
+    for bad in (None, "yesterday", 5):
+        s = state("green")
+        s["overall_since"] = bad
+        assert status_cli.render(s, "waybar")["tooltip"] == "All good"
+    assert status_cli.render(state("green"), "waybar")["tooltip"] == "All good"

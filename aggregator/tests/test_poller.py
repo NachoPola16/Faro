@@ -256,3 +256,35 @@ async def test_error_text_does_not_expose_internal_urls():
     await store.poll_once(None)
     error = store.current().sources["pingpoint"].error
     assert "192.0.2.10" not in error and "<url>" in error
+
+
+def test_overall_since_before_first_poll_is_the_start_time():
+    store, _, _ = make(*ok())
+    assert store.current().overall_since == T0
+
+
+async def test_overall_since_moves_only_when_the_colour_changes():
+    store, _, clock = make(
+        [snap("pingpoint", True), snap("pingpoint", True), snap("pingpoint", True, down=[DownItem(name="host-a", source="pingpoint")])],
+        [snap("ntfy", False)],
+    )
+    clock.advance(10)
+    await store.poll_once(None)  # first poll: red (not polled) -> green
+    green_at = clock.now
+    assert store.current().overall_since == green_at
+    clock.advance(30)
+    await store.poll_once(None)  # still green
+    assert store.current().overall_since == green_at
+    clock.advance(30)
+    await store.poll_once(None)  # green -> red
+    assert store.current().overall == "red"
+    assert store.current().overall_since == clock.now
+
+
+async def test_overall_since_when_the_poller_stalls_is_the_moment_it_stalled():
+    store, _, clock = make(*ok())
+    await store.poll_once(None)
+    clock.advance(301)
+    state = store.current()
+    assert state.overall == "red"
+    assert state.overall_since == T0 + timedelta(seconds=Settings().unavailable_after_seconds)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#14171c">
+<meta id="theme" name="theme-color" content="#14171c">
 <title>{{APP_NAME}}</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link id="favicon" rel="icon" href="/static/icon.svg" type="image/svg+xml">
@@ -12,11 +12,15 @@
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body data-state="gray">
+<noscript><p class="noscript">This panel needs JavaScript.</p></noscript>
 <main>
-  <section id="hero" class="hero" aria-live="polite" aria-atomic="true">
-    <p class="hero-word" id="hero-word">Connecting</p>
-    <p class="hero-note" id="hero-note"></p>
-  </section>
+  <header class="band" id="band">
+    <section id="hero" class="hero" aria-live="polite" aria-atomic="true">
+      <p class="hero-word" id="hero-word">Connecting</p>
+      <p class="hero-note" id="hero-note"></p>
+    </section>
+    <div class="clock" aria-hidden="true"><time id="time"></time><span id="date"></span></div>
+  </header>
 
   <form id="token-form" class="token" hidden>
     <label for="token-input">Access token (read-only)</label>
@@ -44,6 +48,7 @@
     <ul id="sources" class="sources" aria-label="Sources"></ul>
     <span id="updated" class="updated"></span>
     <nav id="links" class="links" aria-label="Tools"></nav>
+    <button id="fullscreen" class="quiet" type="button" aria-pressed="false">Full screen</button>
     <button id="forget" class="quiet" type="button" hidden>Forget token</button>
   </footer>
 </main>

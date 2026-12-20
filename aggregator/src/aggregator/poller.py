@@ -6,7 +6,7 @@ import asyncio
 import logging
 import re
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import httpx
 
@@ -49,7 +49,9 @@ class StateStore:
         self._last_ok: dict[str, datetime] = {}
         self._started = clock()
         self._last_poll: datetime | None = None
-        self._state = compute_state({}, clock(), self._expected)  # before the first poll: never green
+        self._state = compute_state({}, clock(), self._expected).model_copy(
+            update={"overall_since": self._started}
+        )  # before the first poll: never green
         self._polled = False
 
     def stalled(self) -> bool:
@@ -59,7 +61,10 @@ class StateStore:
 
     def current(self) -> State:
         if self.stalled():  # never serve a frozen green if polling has stopped
-            return self._state.model_copy(update={"overall": "red"})
+            reference = self._last_poll or self._started
+            stalled_at = reference + timedelta(seconds=self._settings.unavailable_after_seconds)
+            since = self._state.overall_since if self._state.overall == "red" else stalled_at
+            return self._state.model_copy(update={"overall": "red", "overall_since": since})
         return self._state
 
     async def poll_once(self, client: httpx.AsyncClient | None) -> None:
@@ -78,6 +83,8 @@ class StateStore:
             else:
                 self._on_success(source, result, now)
         new = compute_state(self._snaps, now, self._expected)
+        unchanged = self._polled and new.overall == self._state.overall
+        new = new.model_copy(update={"overall_since": self._state.overall_since if unchanged else now})
         for kind, data in diff_states(self._state if self._polled else None, new):
             self._bus.publish(kind, data)
         self._state, self._polled = new, True

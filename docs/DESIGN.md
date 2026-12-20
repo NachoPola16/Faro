@@ -40,7 +40,7 @@ ntfy is a stream of messages, not a state: an alert counts as active for `FARO_N
 
 ## Aggregator
 - Python 3.13, FastAPI, uv. In-memory state; one asynchronous poll per source with a total per-source deadline (`FARO_FETCH_TIMEOUT_SECONDS`).
-- `GET /api/v1/state`: versioned JSON (`schema_version`, `generated_at`, `overall`, `sources`, `down`, `alerts{counts, recent≤10}`).
+- `GET /api/v1/state`: versioned JSON (`schema_version`, `generated_at`, `overall`, `overall_since` (when the colour last changed; additive, same schema version), `sources`, `down`, `alerts{counts, recent≤10}`).
 - `GET /api/v1/events` (Server-Sent Events): `alert_new`, `alert_resolved`, `down_new`, `down_resolved`, `overall_changed`, each with a monotonically increasing id; `Last-Event-ID` resumes; a heartbeat comment keeps idle streams alive; slow subscribers are dropped and must reconnect; at most `FARO_MAX_STREAMS_PER_CLIENT` streams per token.
 - `GET /healthz`: open liveness check.
 - Auth: Bearer token per client (`pc`, `tablet`, …), stored as SHA-256 hashes in a file, managed with `python -m aggregator.tokens_cli`. Revocation takes effect without restarting and closes that client's open streams. The service refuses to start without at least one token. No CORS, no API docs endpoint.
@@ -79,3 +79,7 @@ Validate before building more. Order:
 ## Constraints
 - No real addresses, hostnames, topics or keys in the repository or in test fixtures.
 - Nothing is deployed or published without the author's go-ahead.
+
+## Panel as a wall display
+
+The panel is meant to be left on all day on a secondary monitor or a tablet: a clock fills the band next to the state word, the content shifts a few pixels every five minutes (burn-in), the band dims between 23:00 and 07:00, and full screen (button, `f` key or double click on the band) also asks the browser to keep the screen awake. The state word is the only `aria-live` region, and it is rewritten only when it changes.

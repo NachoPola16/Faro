@@ -1,6 +1,6 @@
 "use strict";
 // Caches only the static shell so the page opens offline. The API is never cached or answered from here.
-const SHELL = "shell-v5"; // bump when the panel files change, so an old copy is dropped
+const SHELL = "shell-v7"; // bump when the panel files change, so an old copy is dropped
 const FILES = ["/", "/static/app.js", "/static/style.css", "/static/icon-192.png"];
 
 self.addEventListener("install", (event) => {
