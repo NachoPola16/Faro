@@ -84,7 +84,12 @@ function render() {
   $("down-count").textContent = state.down.length || "";
   const alerts = $("alerts-list");
   alerts.replaceChildren(
-    ...state.alerts.recent.map((a) => row(a.severity, a.severity, a.title, a.source + " · " + ago(a.ts))),
+    ...state.alerts.recent.map((a) => {
+      const over = a.state === "resolved";
+      const li = row(over ? "resolved" : a.severity, over ? "resolved" : a.severity, a.title, a.source + " · " + ago(a.ts));
+      li.classList.toggle("over", over);
+      return li;
+    }),
   );
   $("updated").textContent = "Updated " + new Date(stateAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const total = Object.values(state.alerts.counts || {}).reduce((a, b) => a + b, 0);
