@@ -56,6 +56,30 @@ class FakePingPoint:
         return httpx.AsyncClient(transport=httpx.MockTransport(self.handler))
 
 
+def test_silenced_alerts_are_skipped():
+    payload = {
+        "active": [
+            {"id": 1, "severity": "critical", "message": "loud", "fired_utc": 1796040000},
+            {"id": 2, "severity": "critical", "message": "muted", "fired_utc": 1796040000, "silenced_until_utc": 1796050000},
+        ],
+        "engine": {"status": "ok"},
+    }
+    alerts, _ = map_alerts(payload)
+    assert [a.title for a in alerts] == ["loud"]
+
+
+def test_powered_off_guest_is_not_reported_as_down():
+    """A VM switched off on purpose (PingPoint flags `powered_off`) must not turn the whole state red."""
+    payload = {
+        "devices": [
+            {"name": "vm-off", "source_status": "down", "powered_off": True},
+            {"name": "vm-dead", "source_status": "down", "powered_off": False},
+            {"name": "vm-old-api", "source_status": "down"},
+        ]
+    }
+    assert [d.name for d in map_overview(payload)] == ["vm-dead", "vm-old-api"]
+
+
 def test_map_overview_down_and_stale():
     payload = load("pingpoint_overview.json")
     down = map_overview(payload)

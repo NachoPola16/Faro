@@ -28,11 +28,11 @@ def _utc(value: object) -> datetime:
 
 
 def map_overview(payload: dict) -> list[DownItem]:
-    """Devices with `source_status == "down"`."""
+    """Devices with `source_status == "down"`, except guests PingPoint knows were powered off on purpose."""
     return [
         DownItem(name=str(d.get("name", d.get("id", "?"))), source="pingpoint")
         for d in payload.get("devices", [])
-        if d.get("source_status") == "down"
+        if d.get("source_status") == "down" and not d.get("powered_off")
     ]
 
 
@@ -56,6 +56,7 @@ def map_alerts(payload: dict) -> tuple[list[Alert], bool]:
             ts=_utc(a.get("fired_utc") or a.get("first_triggered_utc")),
         )
         for a in payload.get("active", [])
+        if not a.get("silenced_until_utc")  # silenced on purpose in PingPoint
     ]
     return alerts, payload.get("engine", {}).get("status") == "ok"
 
