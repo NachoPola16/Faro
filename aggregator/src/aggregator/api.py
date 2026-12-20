@@ -77,6 +77,7 @@ WEB_FILES = {
     "/static/icon-192.png": ("icon-192.png", "image/png"),
     "/static/icon-512.png": ("icon-512.png", "image/png"),
     "/static/icon.svg": ("icon.svg", "image/svg+xml"),
+    "/favicon.ico": ("favicon.ico", "image/x-icon"),
 }
 WEB_HEADERS = {
     "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "

@@ -54,6 +54,7 @@ async def test_panel_is_served_without_token_with_strict_headers(parts):
         ("/manifest.webmanifest", "manifest+json"),
         ("/static/icon-192.png", "image/png"),
         ("/static/icon-512.png", "image/png"),
+        ("/favicon.ico", "image/x-icon"),
     ],
 )
 async def test_static_assets_are_served(parts, path, content_type):
