@@ -144,3 +144,29 @@ def test_tooltip_ignores_a_missing_or_malformed_since():
         s["overall_since"] = bad
         assert status_cli.render(s, "waybar")["tooltip"] == "All good"
     assert status_cli.render(state("green"), "waybar")["tooltip"] == "All good"
+
+
+def _run(monkeypatch, fetched, *extra):
+    def fake(url, token, timeout=5.0):
+        if isinstance(fetched, Exception):
+            raise fetched
+        return fetched
+
+    monkeypatch.setattr(status_cli, "fetch_state", fake)
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        code = status_cli.main(["--url", "http://x.test", "--format", "yasb", *extra])
+    assert code == 0
+    return buf.getvalue().strip()
+
+
+@pytest.mark.parametrize("current", ["green", "amber", "red"])
+def test_only_prints_for_the_matching_state_and_nothing_otherwise(monkeypatch, current):
+    for wanted in ("green", "amber", "red", "unknown"):
+        out = _run(monkeypatch, state(current), "--only", wanted)
+        assert (out != "") == (wanted == current)
+
+
+def test_only_unknown_matches_when_the_aggregator_cannot_be_reached(monkeypatch):
+    assert json.loads(_run(monkeypatch, OSError("down"), "--only", "unknown"))["overall"] == "unknown"
+    assert _run(monkeypatch, OSError("down"), "--only", "green") == ""

@@ -107,11 +107,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--token-file", default=None)
     parser.add_argument("--format", choices=("waybar", "yasb", "text"), default="waybar")
     parser.add_argument("--label", default=os.environ.get("STATUS_LABEL", LABEL), help="word shown before the symbol")
+    parser.add_argument(
+        "--only",
+        choices=("green", "amber", "red", "unknown"),
+        help="print only when the overall state is this one, otherwise nothing (one bar widget per colour, "
+        "each hidden when empty, for bars that cannot colour a symbol by state)",
+    )
     args = parser.parse_args(argv)
     try:
-        output = render(fetch_state(args.url, _token(args)), args.format, args.label)
+        state = fetch_state(args.url, _token(args))
+        overall = state.get("overall") if state.get("overall") in SYMBOLS else "unknown"
+        output = render(state, args.format, args.label)
     except Exception as exc:  # the bar must always get an answer
+        overall = "unknown"
         output = render_error(str(exc) or type(exc).__name__, args.format, args.label)
+    if args.only and args.only != overall:
+        print("")
+        return 0
     print(output if isinstance(output, str) else json.dumps(output, ensure_ascii=False))
     return 0
 
