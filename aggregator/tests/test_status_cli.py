@@ -28,19 +28,19 @@ def alert(title, state_="firing", severity="warning"):
 
 def test_green_label_and_class():
     out = status_cli.render(state(), "waybar")
-    assert out["text"] == "NOC ✓" and out["class"] == "green"
+    assert out["text"] == "Home ✓" and out["class"] == "green"
     assert "all good" in out["tooltip"].lower()
 
 
 def test_red_counts_down_and_critical():
     out = status_cli.render(state("red", down=["host-a"], critical=1), "waybar")
-    assert out["text"] == "NOC ✕ 2" and out["class"] == "red"
+    assert out["text"] == "Home ✕ 2" and out["class"] == "red"
 
 
 def test_amber_counts_warnings_and_omits_zero():
-    assert status_cli.render(state("amber", warning=3), "waybar")["text"] == "NOC ⚠ 3"
+    assert status_cli.render(state("amber", warning=3), "waybar")["text"] == "Home ⚠ 3"
     stale = state("amber", sources={"pingpoint": {"freshness": "stale"}, "ntfy": {"freshness": "current"}})
-    assert status_cli.render(stale, "waybar")["text"] == "NOC ⚠"
+    assert status_cli.render(stale, "waybar")["text"] == "Home ⚠"
 
 
 def test_tooltip_lists_down_and_only_firing_alerts_capped_at_five():
@@ -57,6 +57,26 @@ def test_tooltip_mentions_sources_that_are_not_current():
     assert "pingpoint" in tip and "unavailable" in tip
 
 
+def test_label_is_configurable_and_defaults_to_a_neutral_word():
+    assert status_cli.render(state("red", down=["a"]), "text", label="Casa") == "Casa ✕ 1"
+    assert status_cli.render_error("x", "text", label="Casa") == "Casa ?"
+
+
+def test_main_takes_the_label_from_the_option(monkeypatch):
+    monkeypatch.setattr(status_cli, "fetch_state", lambda url, token, timeout=5.0: state())
+    buf = io.StringIO()
+    monkeypatch.setattr("sys.stdout", buf)
+    status_cli.main(["--url", "http://x", "--format", "text", "--label", "Casa"])
+    assert buf.getvalue().strip() == "Casa ✓"
+
+
+def test_yasb_format_carries_a_coloured_dot_per_state():
+    """YASB treats <span> in a label as an icon, so the colour travels as a coloured emoji."""
+    dots = {status_cli.render(state(overall=o), "yasb")["dot"] for o in ("green", "amber", "red")}
+    assert dots == {"🟢", "🟡", "🔴"}
+    assert status_cli.render_error("x", "yasb")["dot"] == "⚪"
+
+
 def test_yasb_format_carries_a_colour_per_state():
     colours = {status_cli.render(state(overall=o), "yasb")["color"] for o in ("green", "amber", "red")}
     assert len(colours) == 3 and all(c.startswith("#") and len(c) == 7 for c in colours)
@@ -65,12 +85,12 @@ def test_yasb_format_carries_a_colour_per_state():
 
 def test_yasb_format_has_label_tooltip_and_overall():
     out = status_cli.render(state(), "yasb")
-    assert set(out) == {"label", "tooltip", "overall", "color"} and out["overall"] == "green"
+    assert set(out) == {"label", "tooltip", "overall", "color", "dot"} and out["overall"] == "green"
 
 
 def test_error_render_says_unknown_and_unreachable():
     out = status_cli.render_error("timed out", "waybar")
-    assert out["text"] == "NOC ?" and out["class"] == "unknown"
+    assert out["text"] == "Home ?" and out["class"] == "unknown"
     assert "unreachable" in out["tooltip"] and "timed out" in out["tooltip"]
 
 

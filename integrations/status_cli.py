@@ -2,8 +2,8 @@
 
     python status_cli.py --url http://host:8300 --token-file ~/.config/status/token --format waybar
 
-Formats: `waybar` ({"text","tooltip","class"}), `yasb` ({"label","tooltip","overall","color"}) and `text` (label only).
-Settings can also come from the environment: STATUS_URL, STATUS_TOKEN, STATUS_TOKEN_FILE.
+Formats: `waybar` ({"text","tooltip","class"}), `yasb` ({"label","tooltip","overall","color","dot"}) and `text` (label only).
+Settings can also come from the environment: STATUS_URL, STATUS_TOKEN, STATUS_TOKEN_FILE, STATUS_LABEL (or --label).
 It always exits 0 and prints something, so the bar keeps showing "?" instead of breaking when the aggregator is down.
 """
 
@@ -16,10 +16,11 @@ import sys
 import urllib.request
 from pathlib import Path
 
-LABEL = "NOC"
+LABEL = "Home"  # neutral on purpose: the state covers NOC, SOC and more. Override with --label or STATUS_LABEL.
 SYMBOLS = {"green": "✓", "amber": "⚠", "red": "✕"}
 # Hex colours for bars that cannot switch a CSS class per state (YASB: use them in an inline span style).
 COLORS = {"green": "#4ade80", "amber": "#fbbf24", "red": "#f87171", "unknown": "#9ca3af"}
+DOTS = {"green": "🟢", "amber": "🟡", "red": "🔴", "unknown": "⚪"}  # YASB turns <span> into an icon: use an emoji
 MAX_BYTES = 2_000_000
 MAX_ALERTS_IN_TOOLTIP = 5
 
@@ -63,25 +64,25 @@ def _tooltip(state: dict) -> str:
     return "\n".join(lines) if lines else "All good"
 
 
-def render(state: dict, fmt: str) -> dict | str:
+def render(state: dict, fmt: str, label: str = LABEL) -> dict | str:
     overall = state.get("overall", "red")
     count = _count(state)
-    label = f"{LABEL} {SYMBOLS.get(overall, '?')}" + (f" {count}" if count else "")
+    label = f"{label} {SYMBOLS.get(overall, '?')}" + (f" {count}" if count else "")
     tooltip = _tooltip(state)
     if fmt == "text":
         return label
     if fmt == "yasb":
-        return {"label": label, "tooltip": tooltip, "overall": overall, "color": COLORS.get(overall, COLORS["unknown"])}
+        return {"label": label, "tooltip": tooltip, "overall": overall, "color": COLORS.get(overall, COLORS["unknown"]), "dot": DOTS.get(overall, DOTS["unknown"])}
     return {"text": label, "tooltip": tooltip, "class": overall}
 
 
-def render_error(reason: str, fmt: str) -> dict | str:
-    label = f"{LABEL} ?"
+def render_error(reason: str, fmt: str, label: str = LABEL) -> dict | str:
+    label = f"{label} ?"
     tooltip = f"Aggregator unreachable: {reason}"
     if fmt == "text":
         return label
     if fmt == "yasb":
-        return {"label": label, "tooltip": tooltip, "overall": "unknown", "color": COLORS["unknown"]}
+        return {"label": label, "tooltip": tooltip, "overall": "unknown", "color": COLORS["unknown"], "dot": DOTS["unknown"]}
     return {"text": label, "tooltip": tooltip, "class": "unknown"}
 
 
@@ -97,11 +98,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--url", default=os.environ.get("STATUS_URL", ""))
     parser.add_argument("--token-file", default=None)
     parser.add_argument("--format", choices=("waybar", "yasb", "text"), default="waybar")
+    parser.add_argument("--label", default=os.environ.get("STATUS_LABEL", LABEL), help="word shown before the symbol")
     args = parser.parse_args(argv)
     try:
-        output = render(fetch_state(args.url, _token(args)), args.format)
+        output = render(fetch_state(args.url, _token(args)), args.format, args.label)
     except Exception as exc:  # the bar must always get an answer
-        output = render_error(str(exc) or type(exc).__name__, args.format)
+        output = render_error(str(exc) or type(exc).__name__, args.format, args.label)
     print(output if isinstance(output, str) else json.dumps(output, ensure_ascii=False))
     return 0
 
