@@ -45,6 +45,7 @@ function row(tagText, tagClass, name, when) {
   const tag = document.createElement("span");
   tag.className = "tag " + tagClass;
   tag.textContent = tagText;
+  tag.hidden = !tagText;
   const n = document.createElement("span");
   n.className = "name";
   n.textContent = name;
@@ -77,10 +78,15 @@ function render() {
   setView(color, note);
 
   const down = $("down-list");
-  down.replaceChildren(...state.down.map((d) => row("down", "down", d.name, d.since ? "since " + ago(d.since) : d.source)));
+  down.replaceChildren(
+    ...state.down.map((d) => row("", "down", d.name, d.source + (d.since ? " · since " + ago(d.since) : ""))),
+  );
   $("down-count").textContent = state.down.length || "";
   const alerts = $("alerts-list");
-  alerts.replaceChildren(...state.alerts.recent.map((a) => row(a.severity, a.severity, a.title, ago(a.ts))));
+  alerts.replaceChildren(
+    ...state.alerts.recent.map((a) => row(a.severity, a.severity, a.title, a.source + " · " + ago(a.ts))),
+  );
+  $("updated").textContent = "Updated " + new Date(stateAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const total = Object.values(state.alerts.counts || {}).reduce((a, b) => a + b, 0);
   $("alerts-count").textContent = total || "";
 
@@ -215,6 +221,11 @@ $("token-form").addEventListener("submit", async (e) => {
   start();
 });
 $("forget").addEventListener("click", () => forget(""));
+// Wall display: double-click the colour band to go full screen and back.
+$("hero").addEventListener("dblclick", () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+});
 
 document.documentElement.dataset.name = document.title;
 setInterval(refresh, REFRESH_MS);
