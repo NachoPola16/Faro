@@ -48,6 +48,44 @@ def test_message_older_than_active_hours_is_resolved_state():
     assert fresh[0].state == "firing"
 
 
+def test_topic_hours_expire_a_noisy_topic_sooner():
+    """A topic that never sends "resolved" (e.g. a SIEM) can expire faster than the default."""
+    lines = [
+        msg("soc", minutes_ago=3 * 60, priority=5, title="rule fired", topic="soc"),
+        msg("kuma", minutes_ago=3 * 60, priority=5, title="Monitor web is DOWN", topic="kuma"),
+    ]
+    alerts = map_messages(lines, NOW, 6, PATTERN, topic_hours={"soc": 2})
+    assert {a.id: a.state for a in alerts} == {"ntfy:soc": "resolved", "ntfy:kuma": "firing"}
+
+
+async def test_source_expires_by_topic_even_while_ntfy_is_down():
+    def handler(request: httpx.Request) -> httpx.Response:
+        import json as _json
+
+        lines = [msg("soc", minutes_ago=30, priority=5, title="rule fired", topic="soc"),
+                 msg("kuma", minutes_ago=30, priority=5, title="web DOWN", topic="kuma")]
+        return httpx.Response(200, content="\n".join(_json.dumps(m) for m in lines).encode())
+
+    settings = Settings(ntfy_url="http://ntfy.example", ntfy_topics=["soc", "kuma"], ntfy_topic_hours={"soc": 2})
+    source = NtfySource(settings, clock=lambda: NOW)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        snap = await source.fetch(client)
+    assert all(a.state == "firing" for a in snap.alerts)
+    later = source.expire(snap, NOW + timedelta(hours=3))
+    assert {a.id: a.state for a in later.alerts} == {"ntfy:soc": "resolved", "ntfy:kuma": "firing"}
+
+
+def test_topic_hours_setting_parses_and_validates(monkeypatch):
+    from aggregator.branding import ENV_PREFIX
+
+    monkeypatch.setenv(f"{ENV_PREFIX}NTFY_TOPIC_HOURS", "soc-alertas=2, truenas=12")
+    assert Settings().ntfy_topic_hours == {"soc-alertas": 2, "truenas": 12}
+    for bad in ("soc-alertas", "soc-alertas=0", "soc-alertas=x", "=3"):
+        monkeypatch.setenv(f"{ENV_PREFIX}NTFY_TOPIC_HOURS", bad)
+        with pytest.raises(ValueError):
+            Settings()
+
+
 def test_resolution_message_resolves_matching_alert():
     alerts = run(
         [

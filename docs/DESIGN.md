@@ -29,7 +29,7 @@ Each source is polled with a timeout and labelled `current`, `stale` or `unavail
 
 PingPoint's own intent is respected: a guest it reports as `powered_off` and an alert it reports as silenced are not counted as down or firing.
 
-ntfy is a stream of messages, not a state: an alert counts as active for `FARO_NTFY_ACTIVE_HOURS` (default 6) unless a resolution message (title or tags matching `FARO_NTFY_RESOLVED_PATTERN`) of the same topic and base title arrives. Uptime Kuma, Wazuh, TrueNAS or Proxmox enter through ntfy; a direct Uptime Kuma source is postponed.
+ntfy is a stream of messages, not a state: an alert counts as active for `FARO_NTFY_ACTIVE_HOURS` (default 6) unless a resolution message (title or tags matching `FARO_NTFY_RESOLVED_PATTERN`) of the same topic and base title arrives. Topics that never send a resolution (a SIEM, say) can expire sooner with `FARO_NTFY_TOPIC_HOURS="topic=hours,..."`. Uptime Kuma, Wazuh, TrueNAS or Proxmox enter through ntfy; a direct Uptime Kuma source is postponed.
 
 ## Overall state
 - **red**: a device or service is down, or a critical alert is firing, or the key source (PingPoint) is `unavailable`.

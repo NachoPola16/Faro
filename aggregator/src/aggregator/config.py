@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     ntfy_token: str = ""
     ntfy_topics: Annotated[list[str], NoDecode] = []
     ntfy_active_hours: int = 6
+    # Topics whose messages are events with no "resolved" follow-up (a SIEM, say) can expire sooner: "topic=hours,...".
+    ntfy_topic_hours: Annotated[dict[str, int], NoDecode] = {}
     # A message whose title or tags match this resolves the previous alert (e.g. Kuma's "Up").
     ntfy_resolved_pattern: str = r"(?i)(\bresolved\b|\bresuelto\b|\brecovered\b|\bis up\b|✅|white_check_mark)"
 
@@ -49,6 +51,22 @@ class Settings(BaseSettings):
     # Web panel: served by the aggregator itself; links are "Name=https://url" pairs shown in the panel.
     web_enabled: bool = True
     web_links: Annotated[list[tuple[str, str]], NoDecode] = []
+
+    @field_validator("ntfy_topic_hours", mode="before")
+    @classmethod
+    def _parse_topic_hours(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        hours: dict[str, int] = {}
+        for part in value.split(","):
+            if not part.strip():
+                continue
+            topic, sep, number = part.partition("=")
+            topic, number = topic.strip(), number.strip()
+            if not sep or not topic or not number.isdigit() or int(number) < 1:
+                raise ValueError("topic hours must look like topic=hours with hours >= 1")
+            hours[topic] = int(number)
+        return hours
 
     @field_validator("web_links", mode="before")
     @classmethod

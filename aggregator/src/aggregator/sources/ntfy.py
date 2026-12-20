@@ -46,13 +46,31 @@ def _base_title(title: str) -> str:
     return " ".join(cleaned.split())
 
 
-def expire_alerts(alerts: list[Alert], now: datetime, active_hours: int) -> list[Alert]:
-    """Marks as `resolved` the alerts older than `active_hours` hours."""
-    limit = now - timedelta(hours=active_hours)
-    return [a.model_copy(update={"state": "resolved"}) if a.ts < limit else a for a in alerts]
+def expire_alerts(
+    alerts: list[Alert],
+    now: datetime,
+    active_hours: int,
+    topic_of: dict[str, str] | None = None,
+    topic_hours: dict[str, int] | None = None,
+) -> list[Alert]:
+    """Marks as `resolved` the alerts older than their topic's hours (`active_hours` unless the topic has its own)."""
+    topic_of, topic_hours = topic_of or {}, topic_hours or {}
+    out = []
+    for a in alerts:
+        hours = topic_hours.get(topic_of.get(a.id, ""), active_hours)
+        out.append(a.model_copy(update={"state": "resolved"}) if a.ts < now - timedelta(hours=hours) else a)
+    return out
 
 
-def map_messages(lines: list[dict], now: datetime, active_hours: int, resolved_pattern: str) -> list[Alert]:
+def map_messages(
+    lines: list[dict],
+    now: datetime,
+    active_hours: int,
+    resolved_pattern: str,
+    topic_hours: dict[str, int] | None = None,
+    topics_out: dict[str, str] | None = None,
+) -> list[Alert]:
+    """`topics_out`, if given, is filled with alert id -> topic so a later `expire` can apply the per-topic hours."""
     pattern = re.compile(resolved_pattern)
     now_epoch = int(now.timestamp())
     prepared: list[tuple[int, datetime, dict]] = []
@@ -98,7 +116,10 @@ def map_messages(lines: list[dict], now: datetime, active_hours: int, resolved_p
             )
         )
         keys.append((topic, base if base else f"\0{len(alerts)}"))  # without a base: nothing pairs with it
-    return expire_alerts(alerts, now, active_hours)
+    topic_of = {a.id: keys[i][0] for i, a in enumerate(alerts)}
+    if topics_out is not None:
+        topics_out.update(topic_of)
+    return expire_alerts(alerts, now, active_hours, topic_of, topic_hours)
 
 
 class NtfySource:
@@ -108,10 +129,13 @@ class NtfySource:
     def __init__(self, settings: Settings, clock: Callable[[], datetime] | None = None) -> None:
         self._s = settings
         self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._topic_of: dict[str, str] = {}
 
     def expire(self, snapshot: SourceSnapshot, now: datetime) -> SourceSnapshot:
         """Expires the alerts of the last good copy even while ntfy stays down (the poll calls it on failure)."""
-        alerts = expire_alerts(snapshot.alerts, now, self._s.ntfy_active_hours)
+        alerts = expire_alerts(
+            snapshot.alerts, now, self._s.ntfy_active_hours, self._topic_of, self._s.ntfy_topic_hours
+        )
         return snapshot.model_copy(update={"alerts": alerts})
 
     async def fetch(self, client: httpx.AsyncClient) -> SourceSnapshot:
@@ -119,8 +143,9 @@ class NtfySource:
             raise SourceError(f"{ENV_PREFIX}NTFY_URL or {ENV_PREFIX}NTFY_TOPICS not configured")
         url = f"{self._s.ntfy_url.rstrip('/')}/{','.join(self._s.ntfy_topics)}/json"
         headers = {"Authorization": f"Bearer {self._s.ntfy_token}"} if self._s.ntfy_token else {}
+        longest = max([self._s.ntfy_active_hours, *self._s.ntfy_topic_hours.values()])
         status, body = await fetch_bytes(
-            client, "GET", url, headers=headers, params={"poll": "1", "since": f"{self._s.ntfy_active_hours}h"}
+            client, "GET", url, headers=headers, params={"poll": "1", "since": f"{longest}h"}
         )
         if status != 200:
             raise SourceError(f"ntfy: HTTP {status}")
@@ -131,7 +156,12 @@ class NtfySource:
         if not all(isinstance(x, dict) for x in lines):
             raise SourceError("ntfy: JSON objects expected")
         now = self._clock()
-        alerts = map_messages(lines[-MAX_MESSAGES:], now, self._s.ntfy_active_hours, self._s.ntfy_resolved_pattern)
+        topics: dict[str, str] = {}
+        alerts = map_messages(
+            lines[-MAX_MESSAGES:], now, self._s.ntfy_active_hours, self._s.ntfy_resolved_pattern,
+            self._s.ntfy_topic_hours, topics,
+        )
+        self._topic_of = topics
         return SourceSnapshot(
             status=SourceStatus(name=self.name, key=self.key, freshness="current", updated_at=now),
             alerts=alerts,
