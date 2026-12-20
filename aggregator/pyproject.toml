@@ -1,6 +1,6 @@
 [project]
 name = "faro"
-version = "0.1.1"
+version = "0.1.2"
 description = "Faro: read-only home status aggregator"
 readme = "README.md"
 authors = [
